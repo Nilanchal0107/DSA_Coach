@@ -67,7 +67,7 @@ function pickQuestion(cat, diff, source) {
   let pool;
   if (source === 'lc') {
     pool = leetcode.filter(
-      (q) => q.tags.includes(cat) && q.difficulty.toLowerCase() === diff,
+      (q) => q.tags.includes(cat) && q.tier === diff,
     );
   } else {
     // Codeforces tags use different names, so map when needed
