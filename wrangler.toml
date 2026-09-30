@@ -3,7 +3,7 @@ main = "worker.mjs"
 compatibility_date = "2026-09-01"
 
 kv_namespaces = [
-  { binding = "DSA_KV", id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+  { binding = "DSA_KV", id = "cd51f33384334d119a6ff1cc27234197" }
 ]
 
 # Secrets (DISCORD_TOKEN, DISCORD_PUBLIC_KEY) are NOT set here — see setup steps.
