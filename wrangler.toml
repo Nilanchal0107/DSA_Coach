@@ -6,6 +6,11 @@ kv_namespaces = [
   { binding = "DSA_KV", id = "cd51f33384334d119a6ff1cc27234197" }
 ]
 
+[[d1_databases]]
+binding = "DB"
+database_name = "dsa-coach"
+database_id = "ac734c18-7e2e-4a01-ab0e-5f11a7b1e9d5"
+
 # Secrets (DISCORD_TOKEN, DISCORD_PUBLIC_KEY) are NOT set here — see setup steps.
 # They're pushed with `wrangler secret put`, same reason TOKEN never goes in a
 # committed file: this file is safe to check into git, secrets aren't.
