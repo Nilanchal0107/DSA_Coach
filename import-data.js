@@ -18,5 +18,12 @@ const cf = JSON.parse(fs.readFileSync('codeforces.json', 'utf8'));
 for (const p of lc) add('lc', p.slug, p.title, `https://leetcode.com/problems/${p.slug}/`, p.tier, p.acRate, 'NULL', p.tags);
 for (const p of cf) add('cf', p.url.split('/problem/')[1], p.title, p.url, cfTier(p.rating), 'NULL', p.rating, p.tags);
 
+if (fs.existsSync('hints.json')) {
+  const hints = JSON.parse(fs.readFileSync('hints.json', 'utf8'));
+  for (const [slug, h] of Object.entries(hints)) {
+    out.push(`UPDATE problems SET hints=${q(JSON.stringify(h))} WHERE source='lc' AND key=${q(slug)};`);
+  }
+}
+
 fs.writeFileSync('data.sql', out.join('\n') + '\n');
 console.log(`${lc.length} lc + ${cf.length} cf -> data.sql (${out.length} statements)`);

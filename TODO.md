@@ -38,36 +38,40 @@ Written for a fresh session. Everything needed to continue is in this file.
 ## To-do list
 
 ### Phase 0: Safety first
-- [ ] Review the uncommitted changes in `index.js` and `wrangler.toml` (git status showed both modified), then commit or discard them.
-- [ ] Create a branch for this work.
-- [ ] Keep `leetcode.json` and `codeforces.json` as the backup of current data.
+- [x] Review the uncommitted changes in `index.js` and `wrangler.toml` (git status showed both modified), then commit or discard them. (Discarded the `index.js` label tweak; committed the real KV id in `wrangler.toml`.)
+- [x] Create a branch for this work. (`d1-migration`)
+- [x] Keep `leetcode.json` and `codeforces.json` as the backup of current data.
 
 ### Phase 1: Set up D1
-- [ ] `wrangler d1 create` and add the `[[d1_databases]]` binding to `wrangler.toml`. Keep the KV binding for now so we can roll back.
-- [ ] Write `schema.sql`:
+- [x] `wrangler d1 create` and add the `[[d1_databases]]` binding to `wrangler.toml`. Keep the KV binding for now so we can roll back. (DB `dsa-coach`, binding `DB`. Wrangler OAuth login failed; used an API token in `CLOUDFLARE_API_TOKEN`, never stored in a file.)
+- [x] Write `schema.sql` (key = slug for LeetCode, `<contestId>/<index>` for Codeforces; no LeetCode id or difficulty label stored):
   - `problems`: source, id, slug, title, tier, acceptance rate, rating (Codeforces), url, hints.
   - `problem_tags`: one row per tag, indexed, so topic lookups are fast.
   - `cooldowns`: user, last used time.
   - `last_choice`: user, topic, difficulty.
-- [ ] Apply the schema to local D1 and to the real one.
+- [x] Apply the schema to local D1.
+- [x] Apply the schema to the real D1.
 
 ### Phase 2: Data scripts (option 6A and problem 9)
-- [ ] Write an import script that turns the two JSON files into SQL upserts. Use `INSERT ... ON CONFLICT DO UPDATE`, never wipe the table.
-- [ ] Write the weekly refresh script:
+- [x] Write an import script (`import-data.js` -> `data.sql`, which is generated and should not be committed) that turns the two JSON files into SQL upserts. Use `INSERT ... ON CONFLICT DO UPDATE`, never wipe the table.
+- [x] Write the weekly refresh script (`npm run refresh` = fetch-problems, fetch-codeforces, fetch-hints, import-data -> `data.sql`; hints land in `hints.json`; tested locally, 2,442 problems with hints, 842 empty):
   - Fetch the question list (existing paging, 100 per page).
   - Fetch hints in batches of 50 per request, with a short pause between batches.
   - Save an empty hint list for questions with no hints.
   - Fetch the Codeforces list.
   - Write one SQL file.
-- [ ] Load the data into D1 and check row counts against the JSON files (3,284 LeetCode, 11,128 Codeforces).
+- [x] Load the data into local D1 and check row counts: 3,284 LeetCode, 11,128 Codeforces, 42,938 tag rows.
+- [x] Load `data.sql` into the real D1 with `--remote`; counts confirmed (11,128 / 3,284 / 42,938).
+- [ ] Re-run the load so the real D1 gets hints: `npm run refresh`, then `npx wrangler d1 execute dsa-coach --remote --file=data.sql`.
 
 ### Phase 3: Switch the Worker over (problems 3, 4, 5, 6)
-- [ ] Replace `pickQuestion` with a query that filters by topic, tier and source, and picks one random row.
-- [ ] Move the cooldown into D1. Apply it to "Another one" too, and make the code and message agree on the length.
-- [ ] Move "same as last time" into D1.
-- [ ] Serve hints from D1 and delete `fetchHints` and its live call to LeetCode.
-- [ ] Wrap database calls in one `try/catch` that answers with a friendly "I'm taking a nap, try again in a bit".
-- [ ] Test locally with `wrangler dev`.
+- [x] Replace `pickQuestion` with a query that filters by topic, tier and source, and picks one random row.
+- [x] Move the cooldown into D1. Apply it to "Another one" too, and make the code and message agree on the length.
+- [x] Move "same as last time" into D1.
+- [x] Serve hints from D1 and delete `fetchHints` and its live call to LeetCode.
+- [x] Wrap database calls in one `try/catch` that answers with a friendly "I'm taking a nap, try again in a bit".
+- [ ] Test locally with `wrangler dev`. (Only the queries were checked against local D1; no end-to-end test yet.)
+- Notes: the Hint button says "no hints" until the hints refresh script (Phase 2) is written and run. `/practice` and "Another one" share one 10 s cooldown, so clicking "Another one" within 10 s of `/practice` is blocked; stamp only on question delivery if that is annoying.
 
 ### Phase 4: Two servers, menu note, Codeforces tags (problems 1, 2, 8)
 - [ ] Make `deploy-commands.js` register to a list of server IDs (test server and real server). It currently reads a single `GUILD_ID` from `.env`.
