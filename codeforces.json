@@ -1,5 +1,262 @@
 [
   {
+    "title": "KiaKio and Squared Numbers",
+    "url": "https://codeforces.com/problemset/problem/2269/B",
+    "rating": 1000,
+    "tags": [
+      "brute force",
+      "implementation"
+    ]
+  },
+  {
+    "title": "SauSaGe Bank",
+    "url": "https://codeforces.com/problemset/problem/2269/A",
+    "rating": 800,
+    "tags": [
+      "greedy",
+      "math"
+    ]
+  },
+  {
+    "title": "Deglado",
+    "url": "https://codeforces.com/problemset/problem/2268/F",
+    "rating": 3500,
+    "tags": [
+      "constructive algorithms"
+    ]
+  },
+  {
+    "title": "Kia Kio and Tree of Life",
+    "url": "https://codeforces.com/problemset/problem/2268/E",
+    "rating": 2700,
+    "tags": [
+      "data structures",
+      "fft",
+      "math",
+      "trees"
+    ]
+  },
+  {
+    "title": "AghaBalaSar and Hamed",
+    "url": "https://codeforces.com/problemset/problem/2268/D",
+    "rating": 2600,
+    "tags": [
+      "data structures",
+      "dp",
+      "trees"
+    ]
+  },
+  {
+    "title": "KiaKio and Energy Intervals",
+    "url": "https://codeforces.com/problemset/problem/2268/C",
+    "rating": 2300,
+    "tags": [
+      "binary search",
+      "bitmasks",
+      "brute force",
+      "data structures",
+      "divide and conquer",
+      "dsu",
+      "greedy",
+      "trees",
+      "two pointers"
+    ]
+  },
+  {
+    "title": "What a SauSaGe! It's All Meat",
+    "url": "https://codeforces.com/problemset/problem/2268/B",
+    "rating": 1500,
+    "tags": [
+      "bitmasks",
+      "brute force",
+      "data structures",
+      "math"
+    ]
+  },
+  {
+    "title": "K Is Important",
+    "url": "https://codeforces.com/problemset/problem/2268/A",
+    "rating": 1200,
+    "tags": [
+      "constructive algorithms",
+      "greedy"
+    ]
+  },
+  {
+    "title": "New LRT",
+    "url": "https://codeforces.com/problemset/problem/2267/G",
+    "rating": 2600,
+    "tags": [
+      "divide and conquer",
+      "dp",
+      "fft"
+    ]
+  },
+  {
+    "title": "XOR Transformations (Hard Version)",
+    "url": "https://codeforces.com/problemset/problem/2267/F2",
+    "rating": 2300,
+    "tags": [
+      "bitmasks",
+      "brute force",
+      "data structures",
+      "dfs and similar",
+      "greedy",
+      "math",
+      "sortings",
+      "strings",
+      "trees"
+    ]
+  },
+  {
+    "title": "XOR Transformations (Easy Version)",
+    "url": "https://codeforces.com/problemset/problem/2267/F1",
+    "rating": 1700,
+    "tags": [
+      "bitmasks",
+      "brute force",
+      "implementation",
+      "sortings"
+    ]
+  },
+  {
+    "title": "Clean Substrings",
+    "url": "https://codeforces.com/problemset/problem/2267/E",
+    "rating": 2000,
+    "tags": [
+      "combinatorics",
+      "data structures",
+      "math"
+    ]
+  },
+  {
+    "title": "Backrooms Hill",
+    "url": "https://codeforces.com/problemset/problem/2267/D",
+    "rating": 1400,
+    "tags": [
+      "constructive algorithms",
+      "dp",
+      "greedy",
+      "sortings",
+      "two pointers"
+    ]
+  },
+  {
+    "title": "GCD Treasury",
+    "url": "https://codeforces.com/problemset/problem/2267/C",
+    "rating": 1200,
+    "tags": [
+      "greedy",
+      "math",
+      "number theory"
+    ]
+  },
+  {
+    "title": "Fashionable Array",
+    "url": "https://codeforces.com/problemset/problem/2267/B",
+    "rating": 800,
+    "tags": [
+      "brute force",
+      "constructive algorithms",
+      "sortings"
+    ]
+  },
+  {
+    "title": "Turn Into a Palindrome",
+    "url": "https://codeforces.com/problemset/problem/2267/A",
+    "rating": 800,
+    "tags": [
+      "greedy",
+      "strings"
+    ]
+  },
+  {
+    "title": "Deque Malfunction",
+    "url": "https://codeforces.com/problemset/problem/2266/H",
+    "rating": 2400,
+    "tags": [
+      "binary search",
+      "data structures",
+      "dp",
+      "greedy"
+    ]
+  },
+  {
+    "title": "Modular Tree",
+    "url": "https://codeforces.com/problemset/problem/2266/G",
+    "rating": 2200,
+    "tags": [
+      "dfs and similar",
+      "dp",
+      "greedy",
+      "math",
+      "number theory",
+      "trees"
+    ]
+  },
+  {
+    "title": "MEX Replacement",
+    "url": "https://codeforces.com/problemset/problem/2266/F",
+    "rating": 2000,
+    "tags": [
+      "binary search",
+      "brute force",
+      "greedy",
+      "implementation",
+      "math",
+      "sortings"
+    ]
+  },
+  {
+    "title": "Prime Destruction",
+    "url": "https://codeforces.com/problemset/problem/2266/E",
+    "rating": 1400,
+    "tags": [
+      "brute force",
+      "dp",
+      "math",
+      "number theory"
+    ]
+  },
+  {
+    "title": "Falling Concrete",
+    "url": "https://codeforces.com/problemset/problem/2266/D",
+    "rating": 1400,
+    "tags": [
+      "constructive algorithms",
+      "data structures",
+      "math",
+      "sortings"
+    ]
+  },
+  {
+    "title": "AND, OR, Sort!",
+    "url": "https://codeforces.com/problemset/problem/2266/C",
+    "rating": 1000,
+    "tags": [
+      "greedy",
+      "strings"
+    ]
+  },
+  {
+    "title": "Three Piles",
+    "url": "https://codeforces.com/problemset/problem/2266/B",
+    "rating": 800,
+    "tags": [
+      "games",
+      "greedy",
+      "math"
+    ]
+  },
+  {
+    "title": "Good Contest",
+    "url": "https://codeforces.com/problemset/problem/2266/A",
+    "rating": 800,
+    "tags": [
+      "greedy"
+    ]
+  },
+  {
     "title": "Deranged Calculator",
     "url": "https://codeforces.com/problemset/problem/2264/F",
     "rating": 2800,

@@ -9,6 +9,9 @@ const commands = [
 ].map(c => c.toJSON());
 
 const rest = new REST().setToken(process.env.TOKEN);
-rest.put(Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID), { body: commands })
-  .then(() => console.log('Commands registered!'));
+// GUILD_IDS = comma-separated server IDs (test server, real server); GUILD_ID still works for one.
+const guilds = (process.env.GUILD_IDS || process.env.GUILD_ID).split(',').map((s) => s.trim()).filter(Boolean);
+Promise.all(guilds.map((g) =>
+  rest.put(Routes.applicationGuildCommands(process.env.CLIENT_ID, g), { body: commands })
+    .then(() => console.log(`Commands registered to ${g}`))));
 
