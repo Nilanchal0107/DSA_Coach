@@ -2,7 +2,7 @@
   "name": "dsa_coach",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "worker.mjs",
   "scripts": {
     "refresh": "node fetch-problems.js && node fetch-codeforces.js && node fetch-hints.js && node import-data.js"
   },

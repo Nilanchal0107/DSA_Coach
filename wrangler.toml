@@ -2,10 +2,6 @@ name = "dsa-practice-bot"
 main = "worker.mjs"
 compatibility_date = "2026-09-01"
 
-kv_namespaces = [
-  { binding = "DSA_KV", id = "cd51f33384334d119a6ff1cc27234197" }
-]
-
 [[d1_databases]]
 binding = "DB"
 database_name = "dsa-coach"

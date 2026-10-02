@@ -1,5 +1,5 @@
 // Cloudflare Worker entry point — Discord HTTP Interactions model.
-// Unlike index.js (Gateway/WebSocket via discord.js Client), Discord POSTs
+// Discord POSTs
 // every interaction here as a single HTTP request, and this must reply
 // within Discord's 3-second window. No fs, no persistent in-memory state
 // across requests — problem data and per-user state live in D1.
