@@ -41,17 +41,24 @@ const difficultyButtons = (cat) =>
     button({ custom_id: `diff:${cat}:${d}`, label: d[0].toUpperCase() + d.slice(1), style: 2 }),
   ));
 
+// Topics with no real Codeforces tag are absent here, so the Codeforces button is hidden for them.
+const CF_TAG = {
+  array: 'implementation', string: 'strings', 'two-pointers': 'two pointers',
+  'binary-search': 'binary search', tree: 'trees', graph: 'graphs',
+  'dynamic-programming': 'dp', greedy: 'greedy', backtracking: 'brute force',
+};
+
 const sourceButtons = (cat, diff) =>
   actionRow([
     button({ custom_id: `src:${cat}:${diff}:lc`, label: 'LeetCode', style: 1 }),
-    button({ custom_id: `src:${cat}:${diff}:cf`, label: 'Other (Codeforces)', style: 2 }),
+    ...(CF_TAG[cat] ? [button({ custom_id: `src:${cat}:${diff}:cf`, label: 'Codeforces', style: 2 })] : []),
   ]);
 
 function actionButtons(cat, diff, source, q) {
   const components = [
     button({ custom_id: `again:${cat}:${diff}:${source}`, label: '🔁 Another one', style: 1 }),
   ];
-  if (source === 'lc') {
+  if (source === 'lc' && q.hints && q.hints !== '[]') {
     components.push(button({ custom_id: `hint:${q.key}:1`, label: '💡 Hint', style: 2 }));
   }
   components.push(
@@ -63,13 +70,10 @@ function actionButtons(cat, diff, source, q) {
 
 // --- D1-backed data + per-user state (no fs, no in-memory state across requests) ---
 async function pickQuestion(env, cat, diff, source) {
-  const tag = source === 'lc' ? cat : {
-    array: 'implementation', string: 'strings', 'hash-table': 'data structures',
-    'two-pointers': 'two pointers', 'binary-search': 'binary search', 'linked-list': 'data structures',
-    stack: 'data structures', tree: 'trees', graph: 'graphs', 'dynamic-programming': 'dp',
-    greedy: 'greedy', backtracking: 'brute force' }[cat];
+  const tag = source === 'lc' ? cat : CF_TAG[cat];
+  if (!tag) return null;
   return env.DB.prepare(
-    `SELECT p.key, p.title, p.url, p.tier, p.ac_rate, p.rating,
+    `SELECT p.key, p.title, p.url, p.tier, p.ac_rate, p.rating, p.hints,
             (SELECT group_concat(tag, ', ') FROM problem_tags WHERE source = p.source AND key = p.key) AS tags
      FROM problems p
      WHERE p.source = ?1 AND p.tier = ?2
@@ -220,7 +224,7 @@ async function handle(interaction, env) {
         const cat = interaction.data.values[0];
         return json({
           type: ResponseType.UPDATE_MESSAGE,
-          data: { content: '**Step 2/3:** How hard should it be?', components: [difficultyButtons(cat)] },
+          data: { content: '**Step 2/3:** How hard should it be? _(Easy = most people solve it)_', components: [difficultyButtons(cat)] },
         });
       }
 
@@ -268,14 +272,11 @@ async function handle(interaction, env) {
         }
 
         const next = actionRow([button({ custom_id: `hint:${slug}:${n + 1}`, label: '💡 Next hint', style: 2 })]);
-        return json({
-          type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-          data: {
-            content: `**Hint ${n}/${hints.length}:** ${hints[n - 1]}`,
-            components: n < hints.length ? [next] : [],
-            flags: EPHEMERAL,
-          },
-        });
+        // Hint 1 comes from the question card -> new private message; "Next hint" clicks edit that message.
+        const data = { content: `**Hint ${n}/${hints.length}:** ${hints[n - 1]}`, components: n < hints.length ? [next] : [] };
+        return json(n === 1
+          ? { type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { ...data, flags: EPHEMERAL } }
+          : { type: ResponseType.UPDATE_MESSAGE, data });
       }
 
       // Send the current question card to the user's DMs

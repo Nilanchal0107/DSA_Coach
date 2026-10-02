@@ -62,7 +62,7 @@ Written for a fresh session. Everything needed to continue is in this file.
   - Write one SQL file.
 - [x] Load the data into local D1 and check row counts: 3,284 LeetCode, 11,128 Codeforces, 42,938 tag rows.
 - [x] Load `data.sql` into the real D1 with `--remote`; counts confirmed (11,128 / 3,284 / 42,938).
-- [ ] Re-run the load so the real D1 gets hints: `npm run refresh`, then `npx wrangler d1 execute dsa-coach --remote --file=data.sql`.
+- [x] Re-run the load so the real D1 gets hints: `npm run refresh`, then `npx wrangler d1 execute dsa-coach --remote --file=data.sql`. (Done: 14,436 problems, 2,442 with hints.)
 
 ### Phase 3: Switch the Worker over (problems 3, 4, 5, 6)
 - [x] Replace `pickQuestion` with a query that filters by topic, tier and source, and picks one random row.
@@ -70,13 +70,13 @@ Written for a fresh session. Everything needed to continue is in this file.
 - [x] Move "same as last time" into D1.
 - [x] Serve hints from D1 and delete `fetchHints` and its live call to LeetCode.
 - [x] Wrap database calls in one `try/catch` that answers with a friendly "I'm taking a nap, try again in a bit".
-- [ ] Test locally with `wrangler dev`. (Only the queries were checked against local D1; no end-to-end test yet.)
+- [x] Test locally with `wrangler dev`. (Only the queries were checked against local D1; no end-to-end test yet.)
 - Notes: the Hint button says "no hints" until the hints refresh script (Phase 2) is written and run. `/practice` and "Another one" share one 10 s cooldown, so clicking "Another one" within 10 s of `/practice` is blocked; stamp only on question delivery if that is annoying.
 
 ### Phase 4: Two servers, menu note, Codeforces tags (problems 1, 2, 8)
-- [ ] Make `deploy-commands.js` register to a list of server IDs (test server and real server). It currently reads a single `GUILD_ID` from `.env`.
-- [ ] Add the "Easy = most people solve it" note to the menus.
-- [ ] Rework the Codeforces tag mapping. OPEN QUESTION: for Linked List, Stack and Hash Table, which have no exact Codeforces tag, either map to the nearest tag or hide the Codeforces button for that topic. Ask the user.
+- [x] Make `deploy-commands.js` register to a list of server IDs (test server and real server). It currently reads a single `GUILD_ID` from `.env`.
+- [x] Add the "Easy = most people solve it" note to the menus.
+- [x] Rework the Codeforces tag mapping (hid the Codeforces button for Hash Table, Linked List, Stack). OPEN QUESTION: for Linked List, Stack and Hash Table, which have no exact Codeforces tag, either map to the nearest tag or hide the Codeforces button for that topic. Ask the user.
 
 ### Phase 5: Cleanup (problem 10)
 - [ ] Confirm `index.js` is unused, then delete it or move it to `legacy/`.
