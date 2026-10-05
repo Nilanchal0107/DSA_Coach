@@ -5,7 +5,9 @@ const commands = [
   new SlashCommandBuilder().setName('ping').setDescription('Check if the bot is alive'),
   new SlashCommandBuilder()
   .setName('practice')
-  .setDescription('Get a personalized practice question'),
+  .setDescription('Get a personalized practice question')
+  .addStringOption((o) => o.setName('topic').setDescription('Search a topic (optional — skips the menu)').setAutocomplete(true))
+  .addIntegerOption((o) => o.setName('number').setDescription('LeetCode question number (skips the menu)').setMinValue(1)),
 ].map(c => c.toJSON());
 
 const rest = new REST().setToken(process.env.TOKEN);

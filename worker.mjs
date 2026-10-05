@@ -9,23 +9,28 @@ import { verifyKey } from 'discord-interactions';
 const COOLDOWN_MS = 10_000;
 const EPHEMERAL = 64;
 
-const InteractionType = { PING: 1, APPLICATION_COMMAND: 2, MESSAGE_COMPONENT: 3 };
-const ResponseType = { PONG: 1, CHANNEL_MESSAGE_WITH_SOURCE: 4, UPDATE_MESSAGE: 7 };
+const InteractionType = { PING: 1, APPLICATION_COMMAND: 2, MESSAGE_COMPONENT: 3, AUTOCOMPLETE: 4 };
+const ResponseType = { PONG: 1, CHANNEL_MESSAGE_WITH_SOURCE: 4, UPDATE_MESSAGE: 7, AUTOCOMPLETE_RESULT: 8 };
 
-const CATEGORIES = [
-  { label: 'Arrays', value: 'array' },
-  { label: 'Strings', value: 'string' },
-  { label: 'Hash Table', value: 'hash-table' },
-  { label: 'Two Pointers', value: 'two-pointers' },
-  { label: 'Binary Search', value: 'binary-search' },
-  { label: 'Linked List', value: 'linked-list' },
-  { label: 'Stack', value: 'stack' },
-  { label: 'Trees', value: 'tree' },
-  { label: 'Graphs', value: 'graph' },
-  { label: 'Dynamic Programming', value: 'dynamic-programming' },
-  { label: 'Greedy', value: 'greedy' },
-  { label: 'Backtracking', value: 'backtracking' },
+// Labels are LeetCode's own tag names. First 25 fill the Step 1 menu (Discord's select-menu max);
+// the rest are reachable only through the /practice topic autocomplete.
+const TOPIC_LIST = [
+  ['array', 'Array'], ['string', 'String'], ['hash-table', 'Hash Table'], ['two-pointers', 'Two Pointers'],
+  ['binary-search', 'Binary Search'], ['linked-list', 'Linked List'], ['stack', 'Stack'], ['tree', 'Tree'],
+  ['graph', 'Graph Theory'], ['dynamic-programming', 'Dynamic Programming'], ['greedy', 'Greedy'], ['backtracking', 'Backtracking'],
+  ['math', 'Math'], ['sorting', 'Sorting'], ['depth-first-search', 'Depth-First Search'], ['breadth-first-search', 'Breadth-First Search'],
+  ['bit-manipulation', 'Bit Manipulation'], ['prefix-sum', 'Prefix Sum'], ['matrix', 'Matrix'], ['sliding-window', 'Sliding Window'],
+  ['heap-priority-queue', 'Heap (Priority Queue)'], ['binary-tree', 'Binary Tree'], ['union-find', 'Union-Find'],
+  ['monotonic-stack', 'Monotonic Stack'], ['trie', 'Trie'],
+  ['simulation', 'Simulation'], ['counting', 'Counting'], ['enumeration', 'Enumeration'], ['design', 'Design'],
+  ['number-theory', 'Number Theory'], ['database', 'Database'], ['segment-tree', 'Segment Tree'], ['ordered-set', 'Ordered Set'],
+  ['divide-and-conquer', 'Divide and Conquer'], ['combinatorics', 'Combinatorics'], ['bitmask', 'Bitmask'], ['queue', 'Queue'],
+  ['binary-indexed-tree', 'Binary Indexed Tree'], ['memoization', 'Memoization'], ['recursion', 'Recursion'], ['geometry', 'Geometry'],
+  ['hash-function', 'Hash Function'], ['shortest-path', 'Shortest Path'], ['string-matching', 'String Matching'],
+  ['binary-search-tree', 'Binary Search Tree'], ['topological-sort', 'Topological Sort'],
 ];
+const TOPICS = TOPIC_LIST.map(([value, label]) => ({ value, label }));
+const CATEGORIES = TOPICS.slice(0, 25);
 
 // --- Raw component builders (discord.js's Builders aren't Workers-friendly, so
 // these just produce the plain JSON Discord's API expects) ---
@@ -46,6 +51,10 @@ const CF_TAG = {
   array: 'implementation', string: 'strings', 'two-pointers': 'two pointers',
   'binary-search': 'binary search', tree: 'trees', graph: 'graphs',
   'dynamic-programming': 'dp', greedy: 'greedy', backtracking: 'brute force',
+  math: 'math', sorting: 'sortings', 'depth-first-search': 'dfs and similar', 'bit-manipulation': 'bitmasks',
+  bitmask: 'bitmasks', 'binary-tree': 'trees', 'union-find': 'dsu', matrix: 'matrices', geometry: 'geometry',
+  'number-theory': 'number theory', combinatorics: 'combinatorics', 'divide-and-conquer': 'divide and conquer',
+  'shortest-path': 'shortest paths',
 };
 
 const sourceButtons = (cat, diff) =>
@@ -62,8 +71,8 @@ function actionButtons(cat, diff, source, q) {
     components.push(button({ custom_id: `hint:${q.key}:1`, label: '💡 Hint', style: 2 }));
   }
   components.push(
-    button({ custom_id: 'dm', label: '📩 Send to my DMs', style: 2 }),
-    button({ custom_id: 'share', label: '📢 Share in channel', style: 2 }),
+    button({ custom_id: `dm:${q.key}`, label: '📩 Send to my DMs', style: 2 }),
+    button({ custom_id: `share:${q.key}`, label: '📢 Share in channel', style: 2 }),
   );
   return actionRow(components);
 }
@@ -87,7 +96,7 @@ function questionEmbed(q, source) {
     title: q.title,
     url: q.url,
     description: source === 'lc'
-      ? `**Level:** ${q.tier}\n**Acceptance:** ${q.ac_rate.toFixed(1)}%`
+      ? `**Level:** ${q.tier}\n**Acceptance:** ${q.ac_rate?.toFixed(1) ?? '—'}%`
       : `**Rating:** ${q.rating}`,
     fields: [{ name: 'Topics', value: q.tags || '—' }],
     color: 0x4d62e8,
@@ -99,26 +108,62 @@ async function getHints(env, slug) {
   return row?.hints ? JSON.parse(row.hints) : [];
 }
 
+// Fallback when D1 writes fail (e.g. free-tier daily write limit): per-isolate, so approximate.
+const memCooldown = new Map();
+
 // Atomic check-and-stamp: returns ms left to wait (0 = allowed, and the stamp is now set).
 async function takeCooldown(env, userId) {
   const now = Date.now();
-  const won = await env.DB.prepare(
-    `INSERT INTO cooldowns (user_id, used_at) VALUES (?1, ?2)
-     ON CONFLICT(user_id) DO UPDATE SET used_at = excluded.used_at WHERE used_at <= ?3
-     RETURNING used_at`,
-  ).bind(userId, now, now - COOLDOWN_MS).first();
-  if (won) return 0;
-  const row = await env.DB.prepare(`SELECT used_at FROM cooldowns WHERE user_id = ?`).bind(userId).first();
-  return Math.max(0, COOLDOWN_MS - (now - row.used_at));
+  try {
+    const won = await env.DB.prepare(
+      `INSERT INTO cooldowns (user_id, used_at) VALUES (?1, ?2)
+       ON CONFLICT(user_id) DO UPDATE SET used_at = excluded.used_at WHERE used_at <= ?3
+       RETURNING used_at`,
+    ).bind(userId, now, now - COOLDOWN_MS).first();
+    if (won) return 0;
+    const row = await env.DB.prepare(`SELECT used_at FROM cooldowns WHERE user_id = ?`).bind(userId).first();
+    return row ? Math.max(0, COOLDOWN_MS - (now - row.used_at)) : 0;
+  } catch (err) {
+    console.error('cooldown fallback', err);
+    const wait = COOLDOWN_MS - (now - (memCooldown.get(userId) ?? 0));
+    if (wait > 0) return wait;
+    if (memCooldown.size > 1000) memCooldown.clear();
+    memCooldown.set(userId, now);
+    return 0;
+  }
 }
 async function getLastChoice(env, userId) {
   return env.DB.prepare(`SELECT topic AS cat, difficulty AS diff FROM last_choice WHERE user_id = ?`).bind(userId).first();
 }
 async function setLastChoice(env, userId, cat, diff) {
-  await env.DB.prepare(
-    `INSERT INTO last_choice (user_id, topic, difficulty) VALUES (?1, ?2, ?3)
-     ON CONFLICT(user_id) DO UPDATE SET topic = excluded.topic, difficulty = excluded.difficulty`,
-  ).bind(userId, cat, diff).run();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO last_choice (user_id, topic, difficulty) VALUES (?1, ?2, ?3)
+       ON CONFLICT(user_id) DO UPDATE SET topic = excluded.topic, difficulty = excluded.difficulty`,
+    ).bind(userId, cat, diff).run();
+  } catch (err) {
+    console.error('last_choice write skipped', err); // non-essential: still show the question
+  }
+}
+
+// One share per user + question + destination. Fails open if D1 writes are down.
+async function claimShare(env, userId, key, target) {
+  try {
+    const r = await env.DB.prepare(
+      `INSERT OR IGNORE INTO shares (user_id, problem_key, target) VALUES (?1, ?2, ?3) RETURNING 1 AS ok`,
+    ).bind(userId, key, target).first();
+    return !!r;
+  } catch (err) {
+    console.error('share dedupe skipped', err);
+    return true;
+  }
+}
+async function releaseShare(env, userId, key, target) {
+  try {
+    await env.DB.prepare(`DELETE FROM shares WHERE user_id = ?1 AND problem_key = ?2 AND target = ?3`).bind(userId, key, target).run();
+  } catch (err) {
+    console.error('share release skipped', err);
+  }
 }
 
 // --- Direct Discord REST calls (no Client/user.send() outside the Gateway model) ---
@@ -140,11 +185,47 @@ async function sendDM(env, userId, embeds) {
 }
 
 async function sendToChannel(env, channelId, embeds) {
-  await fetch(`${API}/channels/${channelId}/messages`, {
+  const res = await fetch(`${API}/channels/${channelId}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ embeds }),
   });
+  if (!res.ok) throw new Error('Channel post failed');
+}
+
+// --- Forum posting: "Share in channel" becomes a tagged forum post when the server has one configured ---
+// env.FORUMS = JSON map of guild id -> forum channel id (wrangler.toml [vars]).
+const forumFor = (env, guildId) => {
+  try { return JSON.parse(env.FORUMS || '{}')[guildId]; } catch { return undefined; }
+};
+// "Linked Lists" / "linked-list" / "hash-table" / "dp" all compare equal after this.
+const ALIAS = { hashtable: 'hashing', dp: 'dynamicprogramming' };
+const norm = (t) => {
+  const n = t.toLowerCase().replace(/[^a-z]/g, '').replace(/s$/, '');
+  return ALIAS[n] ?? n;
+};
+
+const tagCache = new Map(); // forumId -> { norm name -> tag id }, per isolate; a renamed tag shows up after the next cold start
+async function forumTags(env, forumId) {
+  if (!tagCache.has(forumId)) {
+    const ch = await fetch(`${API}/channels/${forumId}`, { headers: { Authorization: `Bot ${env.DISCORD_TOKEN}` } }).then((r) => r.json());
+    tagCache.set(forumId, Object.fromEntries((ch.available_tags || []).map((t) => [norm(t.name), t.id])));
+  }
+  return tagCache.get(forumId);
+}
+
+async function postToForum(env, forumId, embeds) {
+  const map = await forumTags(env, forumId);
+  const topics = (embeds[0]?.fields?.find((f) => f.name === 'Topics')?.value || '').split(',');
+  let tags = [...new Set(topics.map((t) => map[norm(t)]).filter(Boolean))].slice(0, 5);
+  if (!tags.length && map.other) tags = [map.other];
+  const res = await fetch(`${API}/channels/${forumId}/threads`, {
+    method: 'POST',
+    headers: { Authorization: `Bot ${env.DISCORD_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: (embeds[0]?.title || 'Practice question').slice(0, 100), applied_tags: tags, message: { embeds } }),
+  });
+  if (!res.ok) throw new Error(`Forum post failed: ${res.status} ${await res.text()}`);
+  return (await res.json()).id;
 }
 
 const json = (data) => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
@@ -186,6 +267,13 @@ const tooFast = (ms) => json({
 async function handle(interaction, env) {
     const userId = interaction.member?.user?.id || interaction.user?.id;
 
+    // /practice topic: autocomplete = the search box
+    if (interaction.type === InteractionType.AUTOCOMPLETE) {
+      const typed = (interaction.data.options?.find((o) => o.focused)?.value || '').toLowerCase();
+      const hits = TOPICS.filter((t) => t.label.toLowerCase().includes(typed) || t.value.includes(typed)).slice(0, 25);
+      return json({ type: ResponseType.AUTOCOMPLETE_RESULT, data: { choices: hits.map((t) => ({ name: t.label, value: t.value })) } });
+    }
+
     // /ping and /practice
     if (interaction.type === InteractionType.APPLICATION_COMMAND) {
       if (interaction.data.name === 'ping') {
@@ -198,6 +286,15 @@ async function handle(interaction, env) {
       if (interaction.data.name === 'practice') {
         const waitLeft = await takeCooldown(env, userId);
         if (waitLeft > 0) return tooFast(waitLeft);
+
+        // Topic typed into the search box -> skip straight to difficulty
+        const picked = interaction.data.options?.find((o) => o.name === 'topic')?.value;
+        if (picked && TOPICS.some((t) => t.value === picked)) {
+          return json({
+            type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+            data: { content: '**Step 2/3:** How hard should it be? _(Easy = most people solve it)_', components: [difficultyButtons(picked)], flags: EPHEMERAL },
+          });
+        }
 
         const components = [categoryMenu()];
         const last = await getLastChoice(env, userId);
@@ -279,20 +376,39 @@ async function handle(interaction, env) {
           : { type: ResponseType.UPDATE_MESSAGE, data });
       }
 
-      // Send the current question card to the user's DMs
-      if (type === 'dm') {
-        try {
-          await sendDM(env, userId, interaction.message.embeds);
-          return json({ type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { content: 'Sent to your DMs! 📩', flags: EPHEMERAL } });
-        } catch {
-          return json({ type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { content: 'Could not DM you — check that server members are allowed to DM you.', flags: EPHEMERAL } });
-        }
-      }
+      // Send the current question card to the user's DMs, or post it in the channel. Once per user + question + destination.
+      if (type === 'dm' || type === 'share') {
+        const key = cat; // customId: dm:<key> | share:<key>
+        const forumId = type === 'share' ? forumFor(env, interaction.guild_id) : undefined;
+        const target = type === 'dm' ? 'dm' : forumId ? `forum:${forumId}` : `ch:${interaction.channel_id}`;
+        const ephemeral = (content) => json({ type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { content, flags: EPHEMERAL } });
+        // Drop the used button from the card so it can't be clicked again.
+        const finish = (content) => json({
+          type: ResponseType.UPDATE_MESSAGE,
+          data: {
+            content,
+            components: interaction.message.components
+              .map((row) => actionRow(row.components.filter((c) => c.custom_id !== customId).map(({ custom_id, label, style }) => button({ custom_id, label, style }))))
+              .filter((row) => row.components.length),
+          },
+        });
 
-      // Post the current question card publicly in the channel
-      if (type === 'share') {
-        await sendToChannel(env, interaction.channel_id, interaction.message.embeds);
-        return json({ type: ResponseType.CHANNEL_MESSAGE_WITH_SOURCE, data: { content: 'Shared in the channel! 📢', flags: EPHEMERAL } });
+        if (!(await claimShare(env, userId, key, target))) {
+          return finish(type === 'dm' ? 'You already sent this one to your DMs.' : 'You already shared this one here.');
+        }
+        let threadId;
+        try {
+          if (type === 'dm') await sendDM(env, userId, interaction.message.embeds);
+          else if (forumId) threadId = await postToForum(env, forumId, interaction.message.embeds);
+          else await sendToChannel(env, interaction.channel_id, interaction.message.embeds);
+        } catch (err) {
+          console.error(err);
+          await releaseShare(env, userId, key, target);
+          return ephemeral(type === 'dm'
+            ? 'Could not DM you — check that server members are allowed to DM you.'
+            : "I couldn't post there — I need Create Posts / Send Messages and Embed Links permission.");
+        }
+        return finish(type === 'dm' ? 'Sent to your DMs! 📩' : threadId ? `Posted in <#${threadId}> 📢` : 'Shared in the channel! 📢');
       }
     }
 

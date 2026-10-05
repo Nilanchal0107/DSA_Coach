@@ -2,6 +2,10 @@ name = "dsa-practice-bot"
 main = "worker.mjs"
 compatibility_date = "2026-09-01"
 
+# guild id -> forum channel id; "Share in channel" posts a tagged forum post there
+[vars]
+FORUMS = '{"1554125798108303562":"1555519792843333654","1552958510671724605":"1553110387254370385"}'
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dsa-coach"
